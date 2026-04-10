@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { prisma } from "@/lib/prisma";
 import { formatStudyTime, formatDateTime } from "@/utils/helpers";
 import DashboardClient from "@/components/dashboard/DashboardClient";
