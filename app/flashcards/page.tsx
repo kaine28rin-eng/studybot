@@ -243,6 +243,5 @@ export default function FlashcardsPage() {
           )}
         </AnimatePresence>
       </div>
-    </div>
   );
 }

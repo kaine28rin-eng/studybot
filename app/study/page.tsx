@@ -158,6 +158,6 @@ export default function StudyPage() {
           💡 Use the Telegram bot to start sessions on the go — they sync to the dashboard.
         </motion.div>
       </div>
-    </div>
   );
 }
+
