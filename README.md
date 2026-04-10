@@ -227,4 +227,3 @@ zip -r studybot.zip studybot/ \
 - Bot **ignores ALL group messages** — only responds in private chat
 - Only the `ADMIN_TELEGRAM_ID` can interact with the bot
 - All data is scoped to that single admin user
-# studybot

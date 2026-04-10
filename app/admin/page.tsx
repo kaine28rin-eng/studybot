@@ -20,19 +20,17 @@ export default function AdminPage() {
       .catch(() => setLoading(false));
   }, []);
 
-  const items = stats
-  ? [
-      { label: "Study Sessions", value: stats.sessions, icon: "🧠" },
-      { label: "Total Study Time", value: stats.totalTime, icon: "⏱️" },
-      { label: "Flashcards", value: stats.flashcards, icon: "📚" },
-      { label: "Quizzes Taken", value: stats.quizzes, icon: "📝" },
-      { label: "Tasks Total", value: stats.tasks, icon: "📋" },
-      { label: "Tasks Done", value: stats.tasksDone, icon: "✅" },
-      { label: "Reminders Set", value: stats.reminders, icon: "⏰" },
-      { label: "Files Stored", value: stats.files, icon: "📁" },
-      { label: "Music Tracks", value: stats.musicTracks, icon: "🎵" },
-    ]
-  : [];
+  const items = stats ? [
+    { label: "Study Sessions", value: stats.sessions, icon: "🧠" },
+    { label: "Total Study Time", value: stats.totalTime, icon: "⏱" },
+    { label: "Flashcards", value: stats.flashcards, icon: "🃏" },
+    { label: "Quizzes Taken", value: stats.quizzes, icon: "📝" },
+    { label: "Tasks Total", value: stats.tasks, icon: "📅" },
+    { label: "Tasks Done", value: stats.tasksDone, icon: "✅" },
+    { label: "Reminders Set", value: stats.reminders, icon: "⏰" },
+    { label: "Files Stored", value: stats.files, icon: "📂" },
+    { label: "Music Tracks", value: stats.musicTracks, icon: "🎵" },
+  ] : [];
 
   return (
     <div className="p-8 max-w-4xl mx-auto">
@@ -107,5 +105,6 @@ export default function AdminPage() {
           </div>
         </motion.div>
       </div>
+    </div>
   );
 }

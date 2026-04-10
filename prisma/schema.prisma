@@ -1,131 +1,157 @@
--- ENUM
-CREATE TYPE "Priority" AS ENUM ('LOW', 'MEDIUM', 'HIGH');
+generator client {
+  provider = "prisma-client-js"
+}
 
--- USERS
-CREATE TABLE users (
-  id TEXT PRIMARY KEY,
-  telegram_id TEXT UNIQUE NOT NULL,
-  username TEXT,
-  first_name TEXT,
-  last_name TEXT,
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW()
-);
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
 
--- STUDY SESSIONS
-CREATE TABLE study_sessions (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  start_time TIMESTAMP DEFAULT NOW(),
-  end_time TIMESTAMP,
-  duration INT,
-  is_pomodoro BOOLEAN DEFAULT FALSE,
-  pomodoro_round INT DEFAULT 0,
-  notes TEXT,
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW(),
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
+model User {
+  id           String         @id @default(cuid())
+  telegramId   String         @unique
+  username     String?
+  firstName    String?
+  lastName     String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 
-CREATE INDEX idx_study_sessions_user_id ON study_sessions(user_id);
+  studySessions StudySession[]
+  flashcards    Flashcard[]
+  quizResults   QuizResult[]
+  tasks         Task[]
+  reminders     Reminder[]
+  files         File[]
+  musicTracks   MusicTrack[]
 
--- FLASHCARDS
-CREATE TABLE flashcards (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  question TEXT NOT NULL,
-  answer TEXT NOT NULL,
-  module TEXT,
-  ease_factor FLOAT DEFAULT 2.5,
-  interval INT DEFAULT 1,
-  repetitions INT DEFAULT 0,
-  next_review TIMESTAMP,
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW(),
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
+  @@map("users")
+}
 
-CREATE INDEX idx_flashcards_user_id ON flashcards(user_id);
+model StudySession {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startTime     DateTime  @default(now())
+  endTime       DateTime?
+  duration      Int?      // seconds
+  isPomodoro    Boolean   @default(false)
+  pomodoroRound Int       @default(0)
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
--- QUIZ RESULTS
-CREATE TABLE quiz_results (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  score INT NOT NULL,
-  total INT NOT NULL,
-  percentage FLOAT NOT NULL,
-  module TEXT,
-  created_at TIMESTAMP DEFAULT NOW(),
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
+  @@index([userId])
+  @@map("study_sessions")
+}
 
-CREATE INDEX idx_quiz_results_user_id ON quiz_results(user_id);
+model Flashcard {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question    String
+  answer      String
+  module      String?
+  easeFactor  Float       @default(2.5)
+  interval    Int         @default(1)
+  repetitions Int         @default(0)
+  nextReview  DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
--- QUIZ ITEMS
-CREATE TABLE quiz_items (
-  id TEXT PRIMARY KEY,
-  quiz_result_id TEXT NOT NULL,
-  flashcard_id TEXT NOT NULL,
-  is_correct BOOLEAN NOT NULL,
-  FOREIGN KEY (quiz_result_id) REFERENCES quiz_results(id) ON DELETE CASCADE,
-  FOREIGN KEY (flashcard_id) REFERENCES flashcards(id) ON DELETE CASCADE
-);
+  quizItems   QuizItem[]
 
--- TASKS
-CREATE TABLE tasks (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  title TEXT NOT NULL,
-  description TEXT,
-  due_date TIMESTAMP,
-  is_done BOOLEAN DEFAULT FALSE,
-  priority "Priority" DEFAULT 'MEDIUM',
-  created_at TIMESTAMP DEFAULT NOW(),
-  updated_at TIMESTAMP DEFAULT NOW(),
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
+  @@index([userId])
+  @@map("flashcards")
+}
 
-CREATE INDEX idx_tasks_user_id ON tasks(user_id);
+model QuizResult {
+  id         String     @id @default(cuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score      Int
+  total      Int
+  percentage Float
+  module     String?
+  createdAt  DateTime   @default(now())
 
--- REMINDERS
-CREATE TABLE reminders (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  message TEXT NOT NULL,
-  trigger_at TIMESTAMP NOT NULL,
-  is_sent BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMP DEFAULT NOW(),
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
+  items      QuizItem[]
 
-CREATE INDEX idx_reminders_user_trigger ON reminders(user_id, trigger_at);
+  @@index([userId])
+  @@map("quiz_results")
+}
 
--- FILES
-CREATE TABLE files (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  name TEXT NOT NULL,
-  module TEXT NOT NULL,
-  telegram_file_id TEXT NOT NULL,
-  mime_type TEXT,
-  size INT,
-  created_at TIMESTAMP DEFAULT NOW(),
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
+model QuizItem {
+  id           String     @id @default(cuid())
+  quizResultId String
+  quizResult   QuizResult @relation(fields: [quizResultId], references: [id], onDelete: Cascade)
+  flashcardId  String
+  flashcard    Flashcard  @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  isCorrect    Boolean
 
-CREATE INDEX idx_files_user_module ON files(user_id, module);
+  @@map("quiz_items")
+}
 
--- MUSIC TRACKS
-CREATE TABLE music_tracks (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL,
-  title TEXT NOT NULL,
-  artist TEXT,
-  telegram_file_id TEXT NOT NULL,
-  duration INT,
-  track_order INT DEFAULT 0,
-  created_at TIMESTAMP DEFAULT NOW(),
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
+model Task {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  dueDate     DateTime?
+  isDone      Boolean   @default(false)
+  priority    Priority  @default(MEDIUM)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-CREATE INDEX idx_music_tracks_user_id ON music_tracks(user_id);
+  @@index([userId])
+  @@map("tasks")
+}
+
+model Reminder {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  triggerAt DateTime
+  isSent    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, triggerAt])
+  @@map("reminders")
+}
+
+model File {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  module         String
+  telegramFileId String
+  mimeType       String?
+  size           Int?
+  createdAt      DateTime @default(now())
+
+  @@index([userId, module])
+  @@map("files")
+}
+
+model MusicTrack {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  artist         String?
+  telegramFileId String
+  duration       Int?
+  trackOrder     Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([userId])
+  @@map("music_tracks")
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
