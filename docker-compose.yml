@@ -1,0 +1,18 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: studybot_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: studybot
+      POSTGRES_PASSWORD: studybot123
+      POSTGRES_DB: studybot
+    ports:
+      - "5432:5432"
+    volumes:
+      - studybot_pgdata:/var/lib/postgresql/data
+
+volumes:
+  studybot_pgdata:
